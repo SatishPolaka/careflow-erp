@@ -1,0 +1,41 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: inventory-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/careflow_erp
+    username: postgres
+    password: Polaka@8
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+    properties:
+      hibernate:
+        default_schema: inventory_mgmt
+    show-sql: false
+  flyway:
+    enabled: true
+    locations:
+      - filesystem:../../database/migrations/inventory
+      - filesystem:../../database/seeds/inventory
+    schemas: inventory_mgmt
+    default-schema: inventory_mgmt
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+careflow:
+  clients:
+    product-service:
+      url: http://localhost:8082
+
+logging:
+  level:
+    com.careflow: DEBUG

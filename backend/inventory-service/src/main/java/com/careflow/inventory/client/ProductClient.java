@@ -1,0 +1,40 @@
+package com.careflow.inventory.client;
+
+import com.careflow.inventory.client.dto.ProductClientDto;
+import com.careflow.inventory.common.exception.ResourceNotFoundException;
+import com.careflow.inventory.common.exception.ServiceUnavailableException;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+
+@Component
+public class ProductClient {
+    private final RestClient restClient;
+    private final ObjectMapper om = new ObjectMapper()
+            .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+
+    public ProductClient(@Value("${careflow.clients.product-service.url}") String baseUrl) {
+        this.restClient = RestClient.builder().baseUrl(baseUrl).build();
+    }
+
+    public ProductClientDto getProduct(Long id) {
+        try {
+            String json = restClient.get().uri("/api/v1/products/{id}", id).retrieve().body(String.class);
+            JsonNode data = om.readTree(json).path("data");
+            return om.treeToValue(data, ProductClientDto.class);
+        } catch (HttpClientErrorException.NotFound e) {
+            throw new ResourceNotFoundException("Product not found: " + id);
+        } catch (HttpClientErrorException e) {
+            throw new ServiceUnavailableException("product-service error: " + e.getMessage());
+        } catch (RestClientException e) {
+            throw new ServiceUnavailableException("product-service is unavailable");
+        } catch (Exception e) {
+            throw new ServiceUnavailableException("product-service call failed: " + e.getMessage());
+        }
+    }
+}
