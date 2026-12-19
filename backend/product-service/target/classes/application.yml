@@ -1,0 +1,36 @@
+﻿server:
+  port: 8082
+
+spring:
+  application:
+    name: product-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/careflow_erp
+    username: postgres
+    password: Polaka@8
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+    properties:
+      hibernate:
+        default_schema: product_mgmt
+    show-sql: false
+  flyway:
+    enabled: true
+    locations:
+      - filesystem:../../database/migrations/product
+      - filesystem:../../database/seeds/product
+    schemas: product_mgmt
+    default-schema: product_mgmt
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  level:
+    com.careflow: DEBUG

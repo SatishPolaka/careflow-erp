@@ -1,0 +1,41 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: customer-service
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/careflow_erp
+    username: postgres
+    password: Polaka@8       # CHANGE to your local postgres password
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: none      # Flyway owns schema; Hibernate only validates
+    open-in-view: false
+    properties:
+      hibernate:
+        default_schema: customer_mgmt
+        format_sql: true
+    show-sql: false
+
+  flyway:
+    enabled: true
+    locations:
+      - filesystem:../../database/migrations/customer
+      - filesystem:../../database/seeds/customer
+    baseline-on-migrate: true
+    default-schema: customer_mgmt
+    schemas: customer_mgmt
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  level:
+    com.careflow: DEBUG

@@ -1,0 +1,5 @@
+-- ============================================================
+-- CareFlow ERP - Order Management Seed Data
+-- No reference data required for Order Management.
+-- Order statuses are validated by CHECK constraint.
+-- ============================================================
