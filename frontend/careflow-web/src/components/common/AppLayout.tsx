@@ -23,6 +23,7 @@ export default function AppLayout() {
         <div className="text-lg font-semibold mb-6 px-2">{settings?.organisationName ?? "CareFlow ERP"}</div>
         {navItem("/customers", "Customers")}
         {navItem("/products", "Products")}
+        {navItem("/orders", "Orders")}
       </aside>
       <div className="flex-1 flex flex-col">
         <header className="h-14 bg-white border-b flex items-center justify-end px-6 text-sm text-slate-600">

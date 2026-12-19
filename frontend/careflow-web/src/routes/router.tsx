@@ -8,6 +8,10 @@ import ProductListPage from "../pages/products/ProductListPage";
 import ProductCreatePage from "../pages/products/ProductCreatePage";
 import ProductDetailPage from "../pages/products/ProductDetailPage";
 import ProductEditPage from "../pages/products/ProductEditPage";
+import OrderListPage from "../pages/orders/OrderListPage";
+import OrderCreatePage from "../pages/orders/OrderCreatePage";
+import OrderDetailPage from "../pages/orders/OrderDetailPage";
+import OrderEditPage from "../pages/orders/OrderEditPage";
 
 export const router = createBrowserRouter([
   {
@@ -23,6 +27,10 @@ export const router = createBrowserRouter([
       { path: "products/new", element: <ProductCreatePage /> },
       { path: "products/:id", element: <ProductDetailPage /> },
       { path: "products/:id/edit", element: <ProductEditPage /> },
+      { path: "orders", element: <OrderListPage /> },
+      { path: "orders/new", element: <OrderCreatePage /> },
+      { path: "orders/:id", element: <OrderDetailPage /> },
+      { path: "orders/:id/edit", element: <OrderEditPage /> },
     ],
   },
 ]);
