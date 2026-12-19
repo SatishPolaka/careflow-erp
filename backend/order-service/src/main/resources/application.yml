@@ -1,0 +1,43 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: order-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/careflow_erp
+    username: postgres
+    password: Polaka@8
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+    properties:
+      hibernate:
+        default_schema: order_mgmt
+    show-sql: false
+  flyway:
+    enabled: true
+    locations:
+      - filesystem:../../database/migrations/order
+      - filesystem:../../database/seeds/order
+    schemas: order_mgmt
+    default-schema: order_mgmt
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+careflow:
+  clients:
+    customer-service:
+      url: http://localhost:8081
+    product-service:
+      url: http://localhost:8082
+
+logging:
+  level:
+    com.careflow: DEBUG
