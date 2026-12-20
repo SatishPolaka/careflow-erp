@@ -19,6 +19,10 @@ import PoDetailPage from "../pages/purchasing/PoDetailPage";
 import BillingListPage from "../pages/billing/BillingListPage";
 import InvoiceCreatePage from "../pages/billing/InvoiceCreatePage";
 import InvoiceDetailPage from "../pages/billing/InvoiceDetailPage";
+import PricingListPage from "../pages/pricing/PricingListPage";
+import PriceRuleCreatePage from "../pages/pricing/PriceRuleCreatePage";
+import PriceRuleDetailPage from "../pages/pricing/PriceRuleDetailPage";
+import PriceRuleEditPage from "../pages/pricing/PriceRuleEditPage";
 
 export const router = createBrowserRouter([
   {
@@ -45,6 +49,10 @@ export const router = createBrowserRouter([
       { path: "billing", element: <BillingListPage /> },
       { path: "billing/new", element: <InvoiceCreatePage /> },
       { path: "billing/:id", element: <InvoiceDetailPage /> },
+      { path: "pricing", element: <PricingListPage /> },
+      { path: "pricing/new", element: <PriceRuleCreatePage /> },
+      { path: "pricing/:id", element: <PriceRuleDetailPage /> },
+      { path: "pricing/:id/edit", element: <PriceRuleEditPage /> },
     ],
   },
 ]);
