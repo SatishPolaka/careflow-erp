@@ -1,0 +1,39 @@
+server:
+  port: 8086
+
+spring:
+  application:
+    name: billing-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/careflow_erp
+    username: postgres
+    password: Polaka@8
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+    properties:
+      hibernate:
+        default_schema: billing_mgmt
+    show-sql: false
+  flyway:
+    enabled: true
+    locations:
+      - filesystem:../../database/migrations/billing
+      - filesystem:../../database/seeds/billing
+    schemas: billing_mgmt
+    default-schema: billing_mgmt
+
+springdoc:
+  api-docs: { path: /v3/api-docs }
+  swagger-ui: { path: /swagger-ui.html }
+
+careflow:
+  clients:
+    order-service:
+      url: http://localhost:8083
+
+logging:
+  level:
+    com.careflow: DEBUG
