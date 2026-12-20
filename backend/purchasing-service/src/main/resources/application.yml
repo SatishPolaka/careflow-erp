@@ -1,0 +1,41 @@
+server:
+  port: 8085
+
+spring:
+  application:
+    name: purchasing-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/careflow_erp
+    username: postgres
+    password: Polaka@8
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+    properties:
+      hibernate:
+        default_schema: purchasing_mgmt
+    show-sql: false
+  flyway:
+    enabled: true
+    locations:
+      - filesystem:../../database/migrations/purchasing
+      - filesystem:../../database/seeds/purchasing
+    schemas: purchasing_mgmt
+    default-schema: purchasing_mgmt
+
+springdoc:
+  api-docs: { path: /v3/api-docs }
+  swagger-ui: { path: /swagger-ui.html }
+
+careflow:
+  clients:
+    product-service:
+      url: http://localhost:8082
+    inventory-service:
+      url: http://localhost:8084
+
+logging:
+  level:
+    com.careflow: DEBUG
