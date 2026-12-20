@@ -16,6 +16,9 @@ import InventoryListPage from "../pages/inventory/InventoryListPage";
 import PurchasingListPage from "../pages/purchasing/PurchasingListPage";
 import PoCreatePage from "../pages/purchasing/PoCreatePage";
 import PoDetailPage from "../pages/purchasing/PoDetailPage";
+import BillingListPage from "../pages/billing/BillingListPage";
+import InvoiceCreatePage from "../pages/billing/InvoiceCreatePage";
+import InvoiceDetailPage from "../pages/billing/InvoiceDetailPage";
 
 export const router = createBrowserRouter([
   {
@@ -39,6 +42,9 @@ export const router = createBrowserRouter([
       { path: "purchasing", element: <PurchasingListPage /> },
       { path: "purchasing/new", element: <PoCreatePage /> },
       { path: "purchasing/:id", element: <PoDetailPage /> },
+      { path: "billing", element: <BillingListPage /> },
+      { path: "billing/new", element: <InvoiceCreatePage /> },
+      { path: "billing/:id", element: <InvoiceDetailPage /> },
     ],
   },
 ]);
