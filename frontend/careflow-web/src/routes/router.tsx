@@ -12,6 +12,7 @@ import OrderListPage from "../pages/orders/OrderListPage";
 import OrderCreatePage from "../pages/orders/OrderCreatePage";
 import OrderDetailPage from "../pages/orders/OrderDetailPage";
 import OrderEditPage from "../pages/orders/OrderEditPage";
+import InventoryListPage from "../pages/inventory/InventoryListPage";
 
 export const router = createBrowserRouter([
   {
@@ -31,6 +32,7 @@ export const router = createBrowserRouter([
       { path: "orders/new", element: <OrderCreatePage /> },
       { path: "orders/:id", element: <OrderDetailPage /> },
       { path: "orders/:id/edit", element: <OrderEditPage /> },
+      { path: "inventory", element: <InventoryListPage /> },
     ],
   },
 ]);

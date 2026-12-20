@@ -24,6 +24,7 @@ export default function AppLayout() {
         {navItem("/customers", "Customers")}
         {navItem("/products", "Products")}
         {navItem("/orders", "Orders")}
+        {navItem("/inventory", "Inventory")}
       </aside>
       <div className="flex-1 flex flex-col">
         <header className="h-14 bg-white border-b flex items-center justify-end px-6 text-sm text-slate-600">
