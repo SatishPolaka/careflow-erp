@@ -2,7 +2,6 @@ import type { BillingSummaryCounts } from "../../types/billing";
 
 export default function BillingSummaryCards({ data }: { data?: BillingSummaryCounts }) {
   const v = (n?: number) => n ?? 0;
-  const m = (n?: number) => (n ?? 0).toLocaleString();
   const card = (label: string, value: string | number, color: string) => (
     <div className="bg-white rounded-lg border p-4">
       <div className="text-xs uppercase text-slate-500">{label}</div>
@@ -20,7 +19,7 @@ export default function BillingSummaryCards({ data }: { data?: BillingSummaryCou
 }
 
 export function BillingAmountCards({ data }: { data?: BillingSummaryCounts }) {
-  const m = (n?: number) => "â‚¹ " + (n ?? 0).toLocaleString();
+  const m = (n?: number) => "INR " + (n ?? 0).toLocaleString();
   return (
     <div className="grid grid-cols-3 gap-4 mb-6">
       <div className="bg-white rounded-lg border p-4">
