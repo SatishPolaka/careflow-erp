@@ -41,3 +41,7 @@ careflow:
 logging:
   level:
     com.careflow: DEBUG
+
+careflow:
+  auth:
+    jwt-secret: ${CAREFLOW_JWT_SECRET:careflow-dev-secret-change-me-please-1234567890abcdef}
