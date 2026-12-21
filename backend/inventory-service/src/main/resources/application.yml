@@ -35,11 +35,11 @@ careflow:
   clients:
     product-service:
       url: http://localhost:8082
+  auth:
+    jwt-secret: ${CAREFLOW_JWT_SECRET:careflow-dev-secret-change-me-please-1234567890abcdef}
+    service-token: ${CAREFLOW_SERVICE_TOKEN:careflow-internal-2026}
 
 logging:
   level:
     com.careflow: DEBUG
 
-careflow:
-  auth:
-    jwt-secret: ${CAREFLOW_JWT_SECRET:careflow-dev-secret-change-me-please-1234567890abcdef}

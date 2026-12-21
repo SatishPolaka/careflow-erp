@@ -20,8 +20,8 @@ public class OrderClient {
         .registerModule(new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule())
         .disable(com.fasterxml.jackson.databind.SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
 
-    public OrderClient(@Value("${careflow.clients.order-service.url}") String baseUrl) {
-        this.restClient = RestClient.builder().baseUrl(baseUrl).build();
+    public OrderClient(@Value("${careflow.clients.order-service.url}") String baseUrl, @Value("${careflow.auth.service-token:careflow-internal-2026}") String serviceToken) {
+        this.restClient = RestClient.builder().baseUrl(baseUrl).defaultHeader("X-Service-Token", serviceToken).build();
     }
 
     public OrderClientDto getOrder(Long id) {

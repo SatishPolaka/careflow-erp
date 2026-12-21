@@ -17,8 +17,8 @@ public class CustomerClient {
     private final ObjectMapper objectMapper = new ObjectMapper()
         .configure(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
-    public CustomerClient(@Value("${careflow.clients.customer-service.url}") String baseUrl) {
-        this.restClient = RestClient.builder().baseUrl(baseUrl).build();
+    public CustomerClient(@Value("${careflow.clients.customer-service.url}") String baseUrl, @Value("${careflow.auth.service-token:careflow-internal-2026}") String serviceToken) {
+        this.restClient = RestClient.builder().baseUrl(baseUrl).defaultHeader("X-Service-Token", serviceToken).build();
     }
 
     public CustomerClientDto getCustomer(Long id) {

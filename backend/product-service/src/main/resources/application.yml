@@ -38,3 +38,4 @@ logging:
 careflow:
   auth:
     jwt-secret: ${CAREFLOW_JWT_SECRET:careflow-dev-secret-change-me-please-1234567890abcdef}
+    service-token: ${CAREFLOW_SERVICE_TOKEN:careflow-internal-2026}

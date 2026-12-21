@@ -22,8 +22,8 @@ public class InventoryClient {
     private final ObjectMapper om = new ObjectMapper()
             .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
-    public InventoryClient(@Value("${careflow.clients.inventory-service.url}") String baseUrl) {
-        this.restClient = RestClient.builder().baseUrl(baseUrl).build();
+    public InventoryClient(@Value("${careflow.clients.inventory-service.url}") String baseUrl, @Value("${careflow.auth.service-token:careflow-internal-2026}") String serviceToken) {
+        this.restClient = RestClient.builder().baseUrl(baseUrl).defaultHeader("X-Service-Token", serviceToken).build();
     }
 
     public WarehouseClientDto getWarehouse(Long id) {
