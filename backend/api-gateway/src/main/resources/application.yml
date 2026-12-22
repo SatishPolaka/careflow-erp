@@ -1,0 +1,79 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      routes:
+        - id: customer-service
+          uri: ${CAREFLOW_CUSTOMER_URL:http://localhost:8081}
+          predicates:
+            - Path=/api/v1/customers/**
+        - id: product-service
+          uri: ${CAREFLOW_PRODUCT_URL:http://localhost:8082}
+          predicates:
+            - Path=/api/v1/products/**,/api/v1/lookups/**
+        - id: order-service
+          uri: ${CAREFLOW_ORDER_URL:http://localhost:8083}
+          predicates:
+            - Path=/api/v1/orders/**
+        - id: inventory-service
+          uri: ${CAREFLOW_INVENTORY_URL:http://localhost:8084}
+          predicates:
+            - Path=/api/v1/inventory/**,/api/v1/warehouses/**
+        - id: purchasing-service
+          uri: ${CAREFLOW_PURCHASING_URL:http://localhost:8085}
+          predicates:
+            - Path=/api/v1/suppliers/**,/api/v1/purchase-orders/**
+        - id: billing-service
+          uri: ${CAREFLOW_BILLING_URL:http://localhost:8086}
+          predicates:
+            - Path=/api/v1/invoices/**
+        - id: pricing-service
+          uri: ${CAREFLOW_PRICING_URL:http://localhost:8087}
+          predicates:
+            - Path=/api/v1/price-books/**,/api/v1/price-rules/**,/api/v1/pricing/**
+        - id: contract-service
+          uri: ${CAREFLOW_CONTRACT_URL:http://localhost:8088}
+          predicates:
+            - Path=/api/v1/contracts/**
+        - id: auth-service
+          uri: ${CAREFLOW_AUTH_URL:http://localhost:8089}
+          predicates:
+            - Path=/api/v1/auth/**
+      httpclient:
+        connect-timeout: 2000
+        response-timeout: 10s
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins:
+              - "http://localhost:5173"
+            allowedMethods: ["GET","POST","PUT","PATCH","DELETE","OPTIONS"]
+            allowedHeaders: ["*"]
+            allowCredentials: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,gateway
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+careflow:
+  auth:
+    jwt-secret: ${CAREFLOW_JWT_SECRET:careflow-dev-secret-change-me-please-1234567890abcdef}
+    # paths that do not require JWT (public)
+    public-paths: /api/v1/auth/login,/api/v1/auth/me,/v3/api-docs,/swagger-ui,/swagger-ui.html,/actuator/health,/actuator/prometheus,/actuator/info
+
+logging:
+  level:
+    com.careflow: DEBUG
+    org.springframework.cloud.gateway: INFO
