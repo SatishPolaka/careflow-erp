@@ -1,5 +1,6 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { z } from "zod";
 import { productFormSchema, type ProductFormValues } from "../../lib/validators/productSchemas";
 import { useProductCategories, useUnitsOfMeasure, useProductCurrencies } from "../../hooks/useProductLookups";
 import type { ProductDetail } from "../../types/product";
@@ -16,7 +17,11 @@ export default function ProductForm({ initial, onSubmit, submitting, onCancel }:
   const { data: uoms = [] } = useUnitsOfMeasure();
   const { data: currencies = [] } = useProductCurrencies();
 
-  const { register, handleSubmit, formState: { errors } } = useForm<ProductFormValues>({
+  const { register, handleSubmit, formState: { errors } } = useForm<
+    z.input<typeof productFormSchema>,
+    undefined,
+    ProductFormValues
+  >({
     resolver: zodResolver(productFormSchema),
     defaultValues: initial
       ? {

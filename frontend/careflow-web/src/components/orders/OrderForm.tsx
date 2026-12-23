@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
 import { useCustomers } from "../../hooks/useCustomers";
 import { useProducts } from "../../hooks/useProducts";
 import type { OrderDetail, CreateOrderRequest, CreateOrderItemInput } from "../../types/order";
@@ -18,8 +17,6 @@ interface LineRow {
 }
 
 export default function OrderForm({ initial, onSubmit, submitting, onCancel }: Props) {
-  const nav = useNavigate();
-
   // Customer options
   const { data: customersPage } = useCustomers({ page: 0, size: 100, status: "ACTIVE" });
   const customerOptions = customersPage?.content ?? [];

@@ -1,7 +1,7 @@
 import axios from "axios";
 import { useAuthStore } from "../store/authStore";
 
-const baseURL = import.meta.env.VITE_INVENTORY_API_BASE_URL || "http://localhost:8084";
+const baseURL = import.meta.env.VITE_INVENTORY_API_BASE_URL || "";
 
 export const inventoryAxiosClient = axios.create({
   baseURL,

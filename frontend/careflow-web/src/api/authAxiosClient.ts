@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const baseURL = import.meta.env.VITE_AUTH_API_BASE_URL || "http://localhost:8089";
+const baseURL = import.meta.env.VITE_AUTH_API_BASE_URL || "";
 
 export const authAxiosClient = axios.create({
   baseURL,

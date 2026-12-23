@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, useParams, Link } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import PageHeader from "../../components/common/PageHeader";
 import StatusBadge from "../../components/common/StatusBadge";
 import Loader from "../../components/common/Loader";
@@ -10,7 +10,6 @@ import { usePo, useReceipts } from "../../hooks/usePurchasing";
 export default function PoDetailPage() {
   const { id } = useParams();
   const poId = Number(id);
-  const nav = useNavigate();
   const { data: po, isLoading } = usePo(poId);
   const { data: receipts = [] } = useReceipts(poId);
   const [statusOpen, setStatusOpen] = useState(false);

@@ -1,0 +1,337 @@
+services:
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: careflow_erp
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "${CAREFLOW_DB_PASSWORD:?Set CAREFLOW_DB_PASSWORD in .env}"
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d careflow_erp"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [careflow]
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: backend/auth-service/Dockerfile
+    image: ${IMAGE_NAMESPACE:-satishpolaka}/auth-service:${IMAGE_TAG:-1.0.0}
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/careflow_erp
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: "${CAREFLOW_DB_PASSWORD:?Set CAREFLOW_DB_PASSWORD in .env}"
+      SPRING_FLYWAY_LOCATIONS: "filesystem:/app/database/migrations/auth,filesystem:/app/database/seeds/auth"
+      CAREFLOW_JWT_SECRET: "${CAREFLOW_JWT_SECRET:?Set CAREFLOW_JWT_SECRET in .env}"
+      CAREFLOW_AUTH_BOOTSTRAP_ADMIN_PASSWORD: "${CAREFLOW_ADMIN_PASSWORD:?Set CAREFLOW_ADMIN_PASSWORD in .env}"
+    ports:
+      - "127.0.0.1:8089:8089"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8089/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      start_period: 120s
+      retries: 12
+    networks: [careflow]
+
+  customer-service:
+    build:
+      context: .
+      dockerfile: backend/customer-service/Dockerfile
+    image: ${IMAGE_NAMESPACE:-satishpolaka}/customer-service:${IMAGE_TAG:-1.0.0}
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/careflow_erp
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: "${CAREFLOW_DB_PASSWORD:?Set CAREFLOW_DB_PASSWORD in .env}"
+      SPRING_FLYWAY_LOCATIONS: "filesystem:/app/database/migrations/customer,filesystem:/app/database/seeds/customer"
+      CAREFLOW_JWT_SECRET: "${CAREFLOW_JWT_SECRET:?Set CAREFLOW_JWT_SECRET in .env}"
+      CAREFLOW_SERVICE_TOKEN: "${CAREFLOW_SERVICE_TOKEN:?Set CAREFLOW_SERVICE_TOKEN in .env}"
+    ports:
+      - "127.0.0.1:8081:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8081/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      start_period: 120s
+      retries: 12
+    networks: [careflow]
+
+  product-service:
+    build:
+      context: .
+      dockerfile: backend/product-service/Dockerfile
+    image: ${IMAGE_NAMESPACE:-satishpolaka}/product-service:${IMAGE_TAG:-1.0.0}
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/careflow_erp
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: "${CAREFLOW_DB_PASSWORD:?Set CAREFLOW_DB_PASSWORD in .env}"
+      SPRING_FLYWAY_LOCATIONS: "filesystem:/app/database/migrations/product,filesystem:/app/database/seeds/product"
+      CAREFLOW_JWT_SECRET: "${CAREFLOW_JWT_SECRET:?Set CAREFLOW_JWT_SECRET in .env}"
+      CAREFLOW_SERVICE_TOKEN: "${CAREFLOW_SERVICE_TOKEN:?Set CAREFLOW_SERVICE_TOKEN in .env}"
+    ports:
+      - "127.0.0.1:8082:8082"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8082/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      start_period: 120s
+      retries: 12
+    networks: [careflow]
+
+  order-service:
+    build:
+      context: .
+      dockerfile: backend/order-service/Dockerfile
+    image: ${IMAGE_NAMESPACE:-satishpolaka}/order-service:${IMAGE_TAG:-1.0.0}
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/careflow_erp
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: "${CAREFLOW_DB_PASSWORD:?Set CAREFLOW_DB_PASSWORD in .env}"
+      SPRING_FLYWAY_LOCATIONS: "filesystem:/app/database/migrations/order,filesystem:/app/database/seeds/order"
+      CAREFLOW_JWT_SECRET: "${CAREFLOW_JWT_SECRET:?Set CAREFLOW_JWT_SECRET in .env}"
+      CAREFLOW_SERVICE_TOKEN: "${CAREFLOW_SERVICE_TOKEN:?Set CAREFLOW_SERVICE_TOKEN in .env}"
+      CAREFLOW_CUSTOMER_URL: http://customer-service:8081
+      CAREFLOW_PRODUCT_URL: http://product-service:8082
+    ports:
+      - "127.0.0.1:8083:8083"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      customer-service:
+        condition: service_healthy
+      product-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8083/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      start_period: 120s
+      retries: 12
+    networks: [careflow]
+
+  inventory-service:
+    build:
+      context: .
+      dockerfile: backend/inventory-service/Dockerfile
+    image: ${IMAGE_NAMESPACE:-satishpolaka}/inventory-service:${IMAGE_TAG:-1.0.0}
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/careflow_erp
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: "${CAREFLOW_DB_PASSWORD:?Set CAREFLOW_DB_PASSWORD in .env}"
+      SPRING_FLYWAY_LOCATIONS: "filesystem:/app/database/migrations/inventory,filesystem:/app/database/seeds/inventory"
+      CAREFLOW_JWT_SECRET: "${CAREFLOW_JWT_SECRET:?Set CAREFLOW_JWT_SECRET in .env}"
+      CAREFLOW_SERVICE_TOKEN: "${CAREFLOW_SERVICE_TOKEN:?Set CAREFLOW_SERVICE_TOKEN in .env}"
+      CAREFLOW_PRODUCT_URL: http://product-service:8082
+    ports:
+      - "127.0.0.1:8084:8084"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      product-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8084/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      start_period: 120s
+      retries: 12
+    networks: [careflow]
+
+  purchasing-service:
+    build:
+      context: .
+      dockerfile: backend/purchasing-service/Dockerfile
+    image: ${IMAGE_NAMESPACE:-satishpolaka}/purchasing-service:${IMAGE_TAG:-1.0.0}
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/careflow_erp
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: "${CAREFLOW_DB_PASSWORD:?Set CAREFLOW_DB_PASSWORD in .env}"
+      SPRING_FLYWAY_LOCATIONS: "filesystem:/app/database/migrations/purchasing,filesystem:/app/database/seeds/purchasing"
+      CAREFLOW_JWT_SECRET: "${CAREFLOW_JWT_SECRET:?Set CAREFLOW_JWT_SECRET in .env}"
+      CAREFLOW_SERVICE_TOKEN: "${CAREFLOW_SERVICE_TOKEN:?Set CAREFLOW_SERVICE_TOKEN in .env}"
+      CAREFLOW_PRODUCT_URL: http://product-service:8082
+      CAREFLOW_INVENTORY_URL: http://inventory-service:8084
+    ports:
+      - "127.0.0.1:8085:8085"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      product-service:
+        condition: service_healthy
+      inventory-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8085/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      start_period: 120s
+      retries: 12
+    networks: [careflow]
+
+  billing-service:
+    build:
+      context: .
+      dockerfile: backend/billing-service/Dockerfile
+    image: ${IMAGE_NAMESPACE:-satishpolaka}/billing-service:${IMAGE_TAG:-1.0.0}
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/careflow_erp
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: "${CAREFLOW_DB_PASSWORD:?Set CAREFLOW_DB_PASSWORD in .env}"
+      SPRING_FLYWAY_LOCATIONS: "filesystem:/app/database/migrations/billing,filesystem:/app/database/seeds/billing"
+      CAREFLOW_JWT_SECRET: "${CAREFLOW_JWT_SECRET:?Set CAREFLOW_JWT_SECRET in .env}"
+      CAREFLOW_SERVICE_TOKEN: "${CAREFLOW_SERVICE_TOKEN:?Set CAREFLOW_SERVICE_TOKEN in .env}"
+      CAREFLOW_ORDER_URL: http://order-service:8083
+    ports:
+      - "127.0.0.1:8086:8086"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      order-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8086/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      start_period: 120s
+      retries: 12
+    networks: [careflow]
+
+  pricing-service:
+    build:
+      context: .
+      dockerfile: backend/pricing-service/Dockerfile
+    image: ${IMAGE_NAMESPACE:-satishpolaka}/pricing-service:${IMAGE_TAG:-1.0.0}
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/careflow_erp
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: "${CAREFLOW_DB_PASSWORD:?Set CAREFLOW_DB_PASSWORD in .env}"
+      SPRING_FLYWAY_LOCATIONS: "filesystem:/app/database/migrations/pricing,filesystem:/app/database/seeds/pricing"
+      CAREFLOW_JWT_SECRET: "${CAREFLOW_JWT_SECRET:?Set CAREFLOW_JWT_SECRET in .env}"
+      CAREFLOW_SERVICE_TOKEN: "${CAREFLOW_SERVICE_TOKEN:?Set CAREFLOW_SERVICE_TOKEN in .env}"
+      CAREFLOW_PRODUCT_URL: http://product-service:8082
+    ports:
+      - "127.0.0.1:8087:8087"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      product-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8087/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      start_period: 120s
+      retries: 12
+    networks: [careflow]
+
+  contract-service:
+    build:
+      context: .
+      dockerfile: backend/contract-service/Dockerfile
+    image: ${IMAGE_NAMESPACE:-satishpolaka}/contract-service:${IMAGE_TAG:-1.0.0}
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/careflow_erp
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: "${CAREFLOW_DB_PASSWORD:?Set CAREFLOW_DB_PASSWORD in .env}"
+      SPRING_FLYWAY_LOCATIONS: "filesystem:/app/database/migrations/contract,filesystem:/app/database/seeds/contract"
+      CAREFLOW_JWT_SECRET: "${CAREFLOW_JWT_SECRET:?Set CAREFLOW_JWT_SECRET in .env}"
+      CAREFLOW_SERVICE_TOKEN: "${CAREFLOW_SERVICE_TOKEN:?Set CAREFLOW_SERVICE_TOKEN in .env}"
+      CAREFLOW_PRODUCT_URL: http://product-service:8082
+    ports:
+      - "127.0.0.1:8088:8088"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      product-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8088/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      start_period: 120s
+      retries: 12
+    networks: [careflow]
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: backend/api-gateway/Dockerfile
+    image: ${IMAGE_NAMESPACE:-satishpolaka}/api-gateway:${IMAGE_TAG:-1.0.0}
+    environment:
+      CAREFLOW_JWT_SECRET: "${CAREFLOW_JWT_SECRET:?Set CAREFLOW_JWT_SECRET in .env}"
+      CAREFLOW_CUSTOMER_URL: http://customer-service:8081
+      CAREFLOW_PRODUCT_URL: http://product-service:8082
+      CAREFLOW_ORDER_URL: http://order-service:8083
+      CAREFLOW_INVENTORY_URL: http://inventory-service:8084
+      CAREFLOW_PURCHASING_URL: http://purchasing-service:8085
+      CAREFLOW_BILLING_URL: http://billing-service:8086
+      CAREFLOW_PRICING_URL: http://pricing-service:8087
+      CAREFLOW_CONTRACT_URL: http://contract-service:8088
+      CAREFLOW_AUTH_URL: http://auth-service:8089
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      auth-service:
+        condition: service_healthy
+      customer-service:
+        condition: service_healthy
+      product-service:
+        condition: service_healthy
+      order-service:
+        condition: service_healthy
+      inventory-service:
+        condition: service_healthy
+      purchasing-service:
+        condition: service_healthy
+      billing-service:
+        condition: service_healthy
+      pricing-service:
+        condition: service_healthy
+      contract-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      start_period: 120s
+      retries: 12
+    networks: [careflow]
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/careflow-web/Dockerfile
+    image: ${IMAGE_NAMESPACE:-satishpolaka}/careflow-frontend:${IMAGE_TAG:-1.0.0}
+    ports:
+      - "127.0.0.1:5173:80"
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1/"]
+      interval: 15s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    networks: [careflow]
+
+volumes:
+  postgres-data:
+
+networks:
+  careflow:
+    driver: bridge

@@ -1,0 +1,35 @@
+# Java / Maven build outputs
+target/
+*.jar
+*.war
+*.class
+
+# Node
+node_modules/
+dist/
+.vite/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.docker-config/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Env files with secrets (keep .env.example)
+.env
+.env.local
+
+# PostgreSQL dumps
+*.dump
+*.sql.gz
+
+# Flyway local history if ever placed in repo
+flyway-local/
+.env

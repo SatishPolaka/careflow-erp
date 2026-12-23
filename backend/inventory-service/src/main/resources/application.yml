@@ -7,7 +7,7 @@ spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/careflow_erp
     username: postgres
-    password: Polaka@8
+    password: ${SPRING_DATASOURCE_PASSWORD}
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
@@ -36,10 +36,19 @@ careflow:
     product-service:
       url: http://localhost:8082
   auth:
-    jwt-secret: ${CAREFLOW_JWT_SECRET:careflow-dev-secret-change-me-please-1234567890abcdef}
-    service-token: ${CAREFLOW_SERVICE_TOKEN:careflow-internal-2026}
+    jwt-secret: ${CAREFLOW_JWT_SECRET}
+    service-token: ${CAREFLOW_SERVICE_TOKEN}
 
 logging:
   level:
     com.careflow: DEBUG
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
 

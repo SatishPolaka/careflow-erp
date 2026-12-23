@@ -1,5 +1,6 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { z } from "zod";
 import { customerFormSchema, type CustomerFormValues } from "../../lib/validators/customerSchemas";
 import { useCustomerTypes, useCurrencies } from "../../hooks/useLookups";
 import type { CustomerDetail } from "../../types/customer";
@@ -15,7 +16,11 @@ export default function CustomerForm({ initial, onSubmit, submitting, onCancel }
   const { data: types = [] } = useCustomerTypes();
   const { data: currencies = [] } = useCurrencies();
 
-  const { register, handleSubmit, formState: { errors } } = useForm<CustomerFormValues>({
+  const { register, handleSubmit, formState: { errors } } = useForm<
+    z.input<typeof customerFormSchema>,
+    undefined,
+    CustomerFormValues
+  >({
     resolver: zodResolver(customerFormSchema),
     defaultValues: initial
       ? {
