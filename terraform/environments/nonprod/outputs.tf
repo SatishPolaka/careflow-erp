@@ -57,3 +57,23 @@ output "external_secrets_role_arn" {
   description = "IRSA role ARN for the External Secrets Operator service account."
   value       = module.external_secrets_irsa.role_arn
 }
+
+output "jenkins_agent_role_arn" {
+  description = "IAM role ARN to attach to the dedicated Jenkins EC2 agent."
+  value       = module.jenkins_agent.role_arn
+}
+
+output "jenkins_agent_instance_profile_name" {
+  description = "Instance profile name for the Jenkins EC2 agent."
+  value       = module.jenkins_agent.instance_profile_name
+}
+
+output "jenkins_agent_security_group_id" {
+  description = "Security group to attach to the Jenkins EC2 agent in the private VPC."
+  value       = module.vpc.jenkins_agent_security_group_id
+}
+
+output "jenkins_agent_private_subnet_ids" {
+  description = "Private subnet IDs where the Jenkins agent can reach the private EKS API."
+  value       = module.vpc.private_subnet_ids
+}

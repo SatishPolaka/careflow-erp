@@ -65,6 +65,15 @@ resource "aws_eks_cluster" "this" {
   tags = var.tags
 }
 
+resource "aws_vpc_security_group_ingress_rule" "jenkins_agent_api" {
+  security_group_id            = aws_eks_cluster.this.vpc_config[0].cluster_security_group_id
+  referenced_security_group_id = var.jenkins_agent_security_group_id
+  description                  = "Allow the private Jenkins agent to reach the EKS Kubernetes API."
+  from_port                    = 443
+  to_port                      = 443
+  ip_protocol                  = "tcp"
+}
+
 data "aws_iam_policy_document" "node_assume_role" {
   statement {
     actions = ["sts:AssumeRole"]

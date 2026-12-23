@@ -22,3 +22,8 @@ output "private_subnet_cidrs" {
   description = "Private subnet CIDR ranges, ordered by Availability Zone."
   value       = [for az in local.availability_zones : aws_subnet.private[az].cidr_block]
 }
+
+output "jenkins_agent_security_group_id" {
+  description = "Security group to attach to the dedicated Jenkins EC2 agent."
+  value       = aws_security_group.jenkins_agent.id
+}

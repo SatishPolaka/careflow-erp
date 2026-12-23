@@ -9,22 +9,34 @@ pipeline {
     environment {
         COMPOSE_PROJECT_NAME = "careflow-ci-${BUILD_NUMBER}-${EXECUTOR_NUMBER}"
         DOCKER_CONFIG = "${WORKSPACE}/.docker-config"
-        IMAGE_NAMESPACE = 'satishpolaka'
+        AWS_REGION = 'ap-south-1'
+        EXPECTED_AWS_ACCOUNT_ID = '331220047086'
+        EKS_CLUSTER_NAME = 'careflow-dev-eks'
+        EKS_NAMESPACE = 'careflow-dev'
+        ECR_REPOSITORY_PREFIX = 'careflow-dev'
     }
 
     stages {
         stage('Prepare and validate') {
             steps {
                 script {
-                    def jobSlug = env.JOB_NAME.toLowerCase().replaceAll(/[^a-z0-9_-]/, '-')
-                    if (jobSlug.length() > 35) {
-                        jobSlug = jobSlug.take(35)
+                    if (env.BRANCH_NAME != 'main') {
+                        error('This AWS-enabled Jenkins pipeline is restricted to the trusted main branch.')
                     }
-                    env.COMPOSE_PROJECT_NAME = "careflow-ci-${jobSlug}-${env.BUILD_NUMBER}"
-                    env.IMAGE_TAG = sh(
+                    env.AWS_ACCOUNT_ID = sh(
+                        script: 'aws sts get-caller-identity --query Account --output text',
+                        returnStdout: true
+                    ).trim()
+                    if (env.AWS_ACCOUNT_ID != env.EXPECTED_AWS_ACCOUNT_ID) {
+                        error("Jenkins agent AWS identity is not in the expected account ${env.EXPECTED_AWS_ACCOUNT_ID}.")
+                    }
+                    env.ECR_REGISTRY = "${env.AWS_ACCOUNT_ID}.dkr.ecr.${env.AWS_REGION}.amazonaws.com"
+                    env.IMAGE_NAMESPACE = "${env.ECR_REGISTRY}/${env.ECR_REPOSITORY_PREFIX}"
+                    def commitTag = sh(
                         script: 'git rev-parse --short=12 HEAD',
                         returnStdout: true
                     ).trim()
+                    env.IMAGE_TAG = "${commitTag}-${env.BUILD_NUMBER}"
                 }
                 sh '''
                     set -eu
@@ -33,6 +45,9 @@ pipeline {
                     node --version
                     npm --version
                     docker compose version
+                    aws --version
+                    kubectl version --client
+                    helm version
                     docker compose --env-file .env.example config --quiet
                 '''
             }
@@ -102,24 +117,56 @@ pipeline {
                 branch 'main'
             }
             steps {
-                withCredentials([
-                    usernamePassword(
-                        credentialsId: 'dockerhub-credentials',
-                        usernameVariable: 'DOCKERHUB_USERNAME',
-                        passwordVariable: 'DOCKERHUB_TOKEN'
-                    )
-                ]) {
-                    sh '''
-                        set -eu
-                        mkdir -p "$DOCKER_CONFIG"
-                        printf '%s' "$DOCKERHUB_TOKEN" | docker login --username "$DOCKERHUB_USERNAME" --password-stdin
-                        docker compose --env-file .env.example push \
-                            auth-service customer-service product-service order-service \
-                            inventory-service purchasing-service billing-service pricing-service \
-                            contract-service api-gateway frontend
-                        docker logout
-                    '''
-                }
+                sh '''
+                    set -eu
+                    mkdir -p "$DOCKER_CONFIG"
+                    aws ecr get-login-password --region "$AWS_REGION" |
+                        docker login --username AWS --password-stdin "$ECR_REGISTRY"
+                    docker compose --env-file .env.example push \
+                        auth-service customer-service product-service order-service \
+                        inventory-service purchasing-service billing-service pricing-service \
+                        contract-service api-gateway frontend
+                    docker logout "$ECR_REGISTRY"
+                '''
+            }
+        }
+
+        stage('Deploy to EKS') {
+            when {
+                branch 'main'
+            }
+            steps {
+                sh '''
+                    set -eu
+                    : "${CAREFLOW_DATABASE_HOST:?Set CAREFLOW_DATABASE_HOST in Jenkins}"
+                    : "${CAREFLOW_DATABASE_SECRET_ARN:?Set CAREFLOW_DATABASE_SECRET_ARN in Jenkins}"
+                    : "${CAREFLOW_APPLICATION_SECRET_ARN:?Set CAREFLOW_APPLICATION_SECRET_ARN in Jenkins}"
+
+                    export KUBECONFIG="$WORKSPACE/.kube/config"
+                    mkdir -p "$(dirname "$KUBECONFIG")"
+                    aws eks update-kubeconfig \
+                        --region "$AWS_REGION" \
+                        --name "$EKS_CLUSTER_NAME" \
+                        --alias "$EKS_CLUSTER_NAME"
+
+                    helm upgrade --install careflow ./kubernetes/helm/careflow \
+                        --namespace "$EKS_NAMESPACE" \
+                        --create-namespace \
+                        --set-string image.registry="$ECR_REGISTRY" \
+                        --set-string image.tag="$IMAGE_TAG" \
+                        --set-string database.host="$CAREFLOW_DATABASE_HOST" \
+                        --set-string database.credentialsSecretArn="$CAREFLOW_DATABASE_SECRET_ARN" \
+                        --set-string applicationSecretArn="$CAREFLOW_APPLICATION_SECRET_ARN" \
+                        --wait \
+                        --timeout 20m
+
+                    kubectl wait \
+                        --for=condition=Available deployments \
+                        --all \
+                        --namespace "$EKS_NAMESPACE" \
+                        --timeout=20m
+                    kubectl get pods --namespace "$EKS_NAMESPACE"
+                '''
             }
         }
     }
@@ -137,6 +184,9 @@ pipeline {
                 }
             }
             dir('.docker-config') {
+                deleteDir()
+            }
+            dir('.kube') {
                 deleteDir()
             }
         }

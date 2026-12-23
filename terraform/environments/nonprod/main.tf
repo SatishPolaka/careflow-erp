@@ -35,16 +35,17 @@ module "vpc" {
 module "eks" {
   source = "../../modules/eks"
 
-  project_name        = var.project_name
-  environment         = var.environment
-  kubernetes_version  = var.kubernetes_version
-  private_subnet_ids  = module.vpc.private_subnet_ids
-  cluster_admin_cidrs = var.cluster_admin_cidrs
-  node_instance_types = var.node_instance_types
-  node_min_size       = var.node_min_size
-  node_desired_size   = var.node_desired_size
-  node_max_size       = var.node_max_size
-  tags                = local.common_tags
+  project_name                    = var.project_name
+  environment                     = var.environment
+  kubernetes_version              = var.kubernetes_version
+  private_subnet_ids              = module.vpc.private_subnet_ids
+  cluster_admin_cidrs             = var.cluster_admin_cidrs
+  jenkins_agent_security_group_id = module.vpc.jenkins_agent_security_group_id
+  node_instance_types             = var.node_instance_types
+  node_min_size                   = var.node_min_size
+  node_desired_size               = var.node_desired_size
+  node_max_size                   = var.node_max_size
+  tags                            = local.common_tags
 }
 
 module "rds" {
@@ -72,6 +73,17 @@ module "ecr" {
   environment   = var.environment
   service_names = local.application_services
   tags          = local.common_tags
+}
+
+module "jenkins_agent" {
+  source = "../../modules/iam_jenkins_agent"
+
+  project_name        = var.project_name
+  environment         = var.environment
+  cluster_name        = module.eks.cluster_name
+  cluster_arn         = module.eks.cluster_arn
+  ecr_repository_arns = values(module.ecr.repository_arns)
+  tags                = local.common_tags
 }
 
 module "secrets" {

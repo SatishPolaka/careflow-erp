@@ -35,6 +35,24 @@ resource "aws_vpc" "this" {
   })
 }
 
+resource "aws_security_group" "jenkins_agent" {
+  name        = "${var.project_name}-${var.environment}-jenkins-agent"
+  description = "Outbound-only security group for the dedicated Jenkins EC2 agent."
+  vpc_id      = aws_vpc.this.id
+
+  egress {
+    description = "Allow the agent to reach AWS APIs and package registries through the VPC NAT gateway."
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = merge(var.tags, {
+    Name = "${var.project_name}-${var.environment}-jenkins-agent"
+  })
+}
+
 resource "aws_internet_gateway" "this" {
   vpc_id = aws_vpc.this.id
 
