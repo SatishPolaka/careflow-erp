@@ -1,8 +1,6 @@
 # careflow-erp
 Enterprise Healthcare Supply Chain Management Platform
 
-[![M8ven Score](https://m8ven.ai/badge/mcp/satishpolaka-docker-mcp-server-xntequ?v=96a3bdb8c165ac59a1083701c30daebe)](https://m8ven.ai/mcp/satishpolaka-docker-mcp-server-xntequ?s=readme)
-
 ## Run the application with Docker Compose
 
 Docker Desktop with Docker Compose v2 is required. If `.env` does not already exist, create it from the example and replace the sample values:
