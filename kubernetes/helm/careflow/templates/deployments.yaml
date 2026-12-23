@@ -1,0 +1,125 @@
+{{- range $name, $service := .Values.services }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    app.kubernetes.io/name: {{ $name }}
+    app.kubernetes.io/part-of: careflow
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ $name }}
+        app.kubernetes.io/part-of: careflow
+    spec:
+      automountServiceAccountToken: false
+      {{- if $service.dependencies }}
+      initContainers:
+        {{- range $dependency := $service.dependencies }}
+        {{- $dependencyService := index $.Values.services $dependency }}
+        - name: wait-for-{{ $dependency }}
+          image: "{{ required "image.registry is required" $.Values.image.registry }}/{{ $.Values.image.repositoryPrefix }}/{{ $service.imageName }}:{{ $.Values.image.tag }}"
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              until curl --fail --silent "http://{{ $dependency }}:{{ $dependencyService.port }}{{ if and $dependencyService.healthPath (ne $dependencyService.healthPath "/") }}{{ $dependencyService.healthPath }}{{ else }}/actuator/health{{ end }}" > /dev/null; do
+                echo "Waiting for {{ $dependency }} to become ready"
+                sleep 5
+              done
+        {{- end }}
+      {{- end }}
+      containers:
+        - name: {{ $name }}
+          image: "{{ required "image.registry is required" $.Values.image.registry }}/{{ $.Values.image.repositoryPrefix }}/{{ $service.imageName }}:{{ $.Values.image.tag }}"
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ $service.port }}
+              protocol: TCP
+          {{- if $service.database }}
+          env:
+            - name: SPRING_DATASOURCE_URL
+              value: "jdbc:postgresql://{{ required "database.host is required" $.Values.database.host }}:5432/{{ $.Values.database.name }}"
+            - name: SPRING_DATASOURCE_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: careflow-database-credentials
+                  key: username
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: careflow-database-credentials
+                  key: password
+            - name: SPRING_FLYWAY_LOCATIONS
+              value: {{ $service.flywayLocations | quote }}
+            - name: CAREFLOW_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: careflow-application-credentials
+                  key: CAREFLOW_JWT_SECRET
+            {{- if $service.serviceToken }}
+            - name: CAREFLOW_SERVICE_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: careflow-application-credentials
+                  key: CAREFLOW_SERVICE_TOKEN
+            {{- end }}
+            {{- if $service.bootstrapAdmin }}
+            - name: CAREFLOW_AUTH_BOOTSTRAP_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: careflow-application-credentials
+                  key: CAREFLOW_AUTH_BOOTSTRAP_ADMIN_PASSWORD
+            {{- end }}
+            {{- range $envName, $targetService := $service.serviceUrls }}
+            {{- $target := index $.Values.services $targetService }}
+            - name: {{ $envName }}
+              value: "http://{{ $targetService }}:{{ $target.port }}"
+            {{- end }}
+          {{- else if $service.jwt }}
+          env:
+            - name: CAREFLOW_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: careflow-application-credentials
+                  key: CAREFLOW_JWT_SECRET
+            {{- range $envName, $targetService := $service.serviceUrls }}
+            {{- $target := index $.Values.services $targetService }}
+            - name: {{ $envName }}
+              value: "http://{{ $targetService }}:{{ $target.port }}"
+            {{- end }}
+          {{- end }}
+          {{- $healthPath := $service.healthPath | default "/actuator/health" }}
+          startupProbe:
+            httpGet:
+              path: {{ $healthPath | quote }}
+              port: http
+            periodSeconds: 10
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: {{ $healthPath | quote }}
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: {{ $healthPath | quote }}
+              port: http
+            periodSeconds: 20
+            timeoutSeconds: 5
+          {{- if eq ($service.tier | default "backend") "frontend" }}
+          resources:
+            {{- toYaml $.Values.resources.frontend | nindent 12 }}
+          {{- else }}
+          resources:
+            {{- toYaml $.Values.resources.backend | nindent 12 }}
+          {{- end }}
+{{- end }}

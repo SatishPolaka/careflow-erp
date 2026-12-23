@@ -1,0 +1,150 @@
+projectName: careflow
+environment: dev
+awsRegion: ap-south-1
+
+image:
+  registry: ""
+  repositoryPrefix: careflow-dev
+  tag: "1.0.0"
+  pullPolicy: IfNotPresent
+
+database:
+  host: ""
+  name: careflow_erp
+  credentialsSecretArn: ""
+
+applicationSecretArn: ""
+
+resources:
+  backend:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+  frontend:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+
+services:
+  auth-service:
+    imageName: auth-service
+    port: 8089
+    database: true
+    jwt: true
+    bootstrapAdmin: true
+    flywayLocations: filesystem:/app/database/migrations/auth,filesystem:/app/database/seeds/auth
+    dependencies: [customer-service]
+  customer-service:
+    imageName: customer-service
+    port: 8081
+    database: true
+    jwt: true
+    serviceToken: true
+    flywayLocations: filesystem:/app/database/migrations/customer,filesystem:/app/database/seeds/customer
+    dependencies: []
+  product-service:
+    imageName: product-service
+    port: 8082
+    database: true
+    jwt: true
+    serviceToken: true
+    flywayLocations: filesystem:/app/database/migrations/product,filesystem:/app/database/seeds/product
+    dependencies: [customer-service]
+  order-service:
+    imageName: order-service
+    port: 8083
+    database: true
+    jwt: true
+    serviceToken: true
+    flywayLocations: filesystem:/app/database/migrations/order,filesystem:/app/database/seeds/order
+    dependencies: [customer-service, product-service]
+    serviceUrls:
+      CAREFLOW_CUSTOMER_URL: customer-service
+      CAREFLOW_PRODUCT_URL: product-service
+  inventory-service:
+    imageName: inventory-service
+    port: 8084
+    database: true
+    jwt: true
+    serviceToken: true
+    flywayLocations: filesystem:/app/database/migrations/inventory,filesystem:/app/database/seeds/inventory
+    dependencies: [product-service]
+    serviceUrls:
+      CAREFLOW_PRODUCT_URL: product-service
+  purchasing-service:
+    imageName: purchasing-service
+    port: 8085
+    database: true
+    jwt: true
+    serviceToken: true
+    flywayLocations: filesystem:/app/database/migrations/purchasing,filesystem:/app/database/seeds/purchasing
+    dependencies: [product-service, inventory-service]
+    serviceUrls:
+      CAREFLOW_PRODUCT_URL: product-service
+      CAREFLOW_INVENTORY_URL: inventory-service
+  billing-service:
+    imageName: billing-service
+    port: 8086
+    database: true
+    jwt: true
+    serviceToken: true
+    flywayLocations: filesystem:/app/database/migrations/billing,filesystem:/app/database/seeds/billing
+    dependencies: [order-service]
+    serviceUrls:
+      CAREFLOW_ORDER_URL: order-service
+  pricing-service:
+    imageName: pricing-service
+    port: 8087
+    database: true
+    jwt: true
+    serviceToken: true
+    flywayLocations: filesystem:/app/database/migrations/pricing,filesystem:/app/database/seeds/pricing
+    dependencies: [product-service]
+    serviceUrls:
+      CAREFLOW_PRODUCT_URL: product-service
+  contract-service:
+    imageName: contract-service
+    port: 8088
+    database: true
+    jwt: true
+    serviceToken: true
+    flywayLocations: filesystem:/app/database/migrations/contract,filesystem:/app/database/seeds/contract
+    dependencies: [product-service]
+    serviceUrls:
+      CAREFLOW_PRODUCT_URL: product-service
+  api-gateway:
+    imageName: api-gateway
+    port: 8080
+    jwt: true
+    dependencies:
+      - auth-service
+      - customer-service
+      - product-service
+      - order-service
+      - inventory-service
+      - purchasing-service
+      - billing-service
+      - pricing-service
+      - contract-service
+    serviceUrls:
+      CAREFLOW_AUTH_URL: auth-service
+      CAREFLOW_CUSTOMER_URL: customer-service
+      CAREFLOW_PRODUCT_URL: product-service
+      CAREFLOW_ORDER_URL: order-service
+      CAREFLOW_INVENTORY_URL: inventory-service
+      CAREFLOW_PURCHASING_URL: purchasing-service
+      CAREFLOW_BILLING_URL: billing-service
+      CAREFLOW_PRICING_URL: pricing-service
+      CAREFLOW_CONTRACT_URL: contract-service
+  careflow-frontend:
+    imageName: careflow-frontend
+    port: 80
+    tier: frontend
+    healthPath: /
+    dependencies: [api-gateway]

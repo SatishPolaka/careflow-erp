@@ -1,0 +1,5 @@
+bucket       = "careflow-erp-tfstate-331220047086-ap-south-1"
+key          = "careflow/nonprod/terraform.tfstate"
+region       = "ap-south-1"
+encrypt      = true
+use_lockfile = true

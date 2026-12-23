@@ -1,0 +1,9 @@
+image:
+  registry: ""
+  tag: ""
+
+database:
+  host: ""
+  credentialsSecretArn: ""
+
+applicationSecretArn: ""

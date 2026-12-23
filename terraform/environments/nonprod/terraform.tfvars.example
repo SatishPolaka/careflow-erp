@@ -1,0 +1,11 @@
+aws_region              = "ap-south-1"
+environment             = "dev"
+kubernetes_version      = "1.37"
+cluster_admin_cidrs     = ["49.207.193.69/32"]
+node_instance_types     = ["t3.large"]
+node_min_size           = 1
+node_desired_size       = 2
+node_max_size           = 3
+database_instance_class = "db.t4g.small"
+database_multi_az       = false
+database_skip_final_snapshot = true
