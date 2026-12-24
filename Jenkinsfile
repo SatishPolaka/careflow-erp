@@ -11,13 +11,37 @@ pipeline {
         DOCKER_CONFIG = "${WORKSPACE}/.docker-config"
         AWS_REGION = 'ap-south-1'
         EXPECTED_AWS_ACCOUNT_ID = '331220047086'
-        EKS_CLUSTER_NAME = 'careflow-dev-eks'
-        EKS_NAMESPACE = 'careflow-dev'
         ECR_REPOSITORY_PREFIX = 'careflow-dev'
     }
 
     stages {
+        stage('Classify commit') {
+            steps {
+                script {
+                    def commitAuthor = sh(
+                        script: 'git log -1 --format=%an',
+                        returnStdout: true
+                    ).trim()
+                    def changedFiles = sh(
+                        script: 'git diff-tree --no-commit-id --name-only -r HEAD',
+                        returnStdout: true
+                    ).trim().readLines()
+
+                    env.SKIP_CI = (
+                        commitAuthor == 'CareFlow GitOps Bot' &&
+                        changedFiles == ['kubernetes/helm/careflow/values-gitops.yaml']
+                    ).toString()
+                    if (env.SKIP_CI == 'true') {
+                        echo 'Skipping build for the generated GitOps image-tag commit.'
+                    }
+                }
+            }
+        }
+
         stage('Prepare and validate') {
+            when {
+                expression { env.SKIP_CI != 'true' }
+            }
             steps {
                 script {
                     if (env.BRANCH_NAME != 'main') {
@@ -46,14 +70,15 @@ pipeline {
                     npm --version
                     docker compose version
                     aws --version
-                    kubectl version --client
-                    helm version
                     docker compose --env-file .env.example config --quiet
                 '''
             }
         }
 
         stage('Backend tests') {
+            when {
+                expression { env.SKIP_CI != 'true' }
+            }
             steps {
                 sh '''
                     set -eu
@@ -74,6 +99,9 @@ pipeline {
         }
 
         stage('Frontend checks') {
+            when {
+                expression { env.SKIP_CI != 'true' }
+            }
             steps {
                 dir('frontend/careflow-web') {
                     sh '''
@@ -87,6 +115,9 @@ pipeline {
         }
 
         stage('Build container images') {
+            when {
+                expression { env.SKIP_CI != 'true' }
+            }
             steps {
                 script {
                     sh 'docker compose --env-file .env.example build'
@@ -95,6 +126,9 @@ pipeline {
         }
 
         stage('Compose smoke test') {
+            when {
+                expression { env.SKIP_CI != 'true' }
+            }
             steps {
                 sh '''
                     set -eu
@@ -114,7 +148,10 @@ pipeline {
 
         stage('Publish images') {
             when {
-                branch 'main'
+                allOf {
+                    branch 'main'
+                    expression { env.SKIP_CI != 'true' }
+                }
             }
             steps {
                 sh '''
@@ -131,42 +168,51 @@ pipeline {
             }
         }
 
-        stage('Deploy to EKS') {
+        stage('Update GitOps deployment') {
             when {
-                branch 'main'
+                allOf {
+                    branch 'main'
+                    expression { env.SKIP_CI != 'true' }
+                }
             }
             steps {
-                sh '''
-                    set -eu
-                    : "${CAREFLOW_DATABASE_HOST:?Set CAREFLOW_DATABASE_HOST in Jenkins}"
-                    : "${CAREFLOW_DATABASE_SECRET_ARN:?Set CAREFLOW_DATABASE_SECRET_ARN in Jenkins}"
-                    : "${CAREFLOW_APPLICATION_SECRET_ARN:?Set CAREFLOW_APPLICATION_SECRET_ARN in Jenkins}"
+                script {
+                    withCredentials([usernamePassword(
+                        credentialsId: 'careflow-gitops-writer',
+                        usernameVariable: 'GIT_USERNAME',
+                        passwordVariable: 'GIT_TOKEN'
+                    )]) {
+                        sh '''
+                            set -eu
+                            set +x
+                            : "${CAREFLOW_DATABASE_HOST:?Set CAREFLOW_DATABASE_HOST in Jenkins}"
+                            : "${CAREFLOW_DATABASE_SECRET_ARN:?Set CAREFLOW_DATABASE_SECRET_ARN in Jenkins}"
+                            : "${CAREFLOW_APPLICATION_SECRET_ARN:?Set CAREFLOW_APPLICATION_SECRET_ARN in Jenkins}"
 
-                    export KUBECONFIG="$WORKSPACE/.kube/config"
-                    mkdir -p "$(dirname "$KUBECONFIG")"
-                    aws eks update-kubeconfig \
-                        --region "$AWS_REGION" \
-                        --name "$EKS_CLUSTER_NAME" \
-                        --alias "$EKS_CLUSTER_NAME"
+                            cat > kubernetes/helm/careflow/values-gitops.yaml <<EOF
+image:
+  registry: "$ECR_REGISTRY"
+  repositoryPrefix: "$ECR_REPOSITORY_PREFIX"
+  tag: "$IMAGE_TAG"
+  pullPolicy: IfNotPresent
+database:
+  host: "$CAREFLOW_DATABASE_HOST"
+  name: careflow_erp
+  credentialsSecretArn: "$CAREFLOW_DATABASE_SECRET_ARN"
+applicationSecretArn: "$CAREFLOW_APPLICATION_SECRET_ARN"
+awsRegion: "$AWS_REGION"
+EOF
 
-                    helm upgrade --install careflow ./kubernetes/helm/careflow \
-                        --namespace "$EKS_NAMESPACE" \
-                        --create-namespace \
-                        --set-string image.registry="$ECR_REGISTRY" \
-                        --set-string image.tag="$IMAGE_TAG" \
-                        --set-string database.host="$CAREFLOW_DATABASE_HOST" \
-                        --set-string database.credentialsSecretArn="$CAREFLOW_DATABASE_SECRET_ARN" \
-                        --set-string applicationSecretArn="$CAREFLOW_APPLICATION_SECRET_ARN" \
-                        --wait \
-                        --timeout 20m
+                            git config user.name "CareFlow GitOps Bot"
+                            git config user.email "careflow-gitops-bot@users.noreply.github.com"
+                            git add kubernetes/helm/careflow/values-gitops.yaml
+                            git commit -m "Update CareFlow image to ${IMAGE_TAG}"
 
-                    kubectl wait \
-                        --for=condition=Available deployments \
-                        --all \
-                        --namespace "$EKS_NAMESPACE" \
-                        --timeout=20m
-                    kubectl get pods --namespace "$EKS_NAMESPACE"
-                '''
+                            auth_header="$(printf '%s:%s' "$GIT_USERNAME" "$GIT_TOKEN" | base64 | tr -d '\\n')"
+                            git -c http.extraheader="AUTHORIZATION: basic $auth_header" push origin HEAD:main
+                        '''
+                    }
+                }
             }
         }
     }
@@ -184,9 +230,6 @@ pipeline {
                 }
             }
             dir('.docker-config') {
-                deleteDir()
-            }
-            dir('.kube') {
                 deleteDir()
             }
         }

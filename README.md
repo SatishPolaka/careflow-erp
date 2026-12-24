@@ -13,6 +13,7 @@ CareFlow ERP is a healthcare supply-chain management application built as a Reac
 | Data | PostgreSQL 16, Flyway migrations and seed data |
 | Local development | Docker Compose |
 | AWS infrastructure | Modular Terraform for VPC, EKS, ECR, RDS, Secrets Manager, IRSA, and S3 state |
+| Delivery | Jenkins CI, Argo CD GitOps CD, Helm |
 
 ### Services
 
@@ -121,12 +122,12 @@ The backend services use Spring Boot and Java 25. Each service has Flyway migrat
 | `rds` | Private, encrypted PostgreSQL database and its security group |
 | `secrets` | Application secret in AWS Secrets Manager |
 | `iam_irsa` | IAM role allowing External Secrets Operator to read only configured secrets |
-| `iam_jenkins_agent` | Jenkins agent role, instance profile, ECR push access, and nonproduction EKS access; does not create EC2 |
+| `iam_jenkins_agent` | Jenkins agent role, instance profile, and ECR push access; does not create EC2 or grant EKS access |
 | `s3_backend` | Private, encrypted, versioned S3 bucket for Terraform state |
 
-The Jenkins pipeline is defined in [`Jenkinsfile`](./Jenkinsfile). The controller and agent EC2 instances are not provisioned by these Terraform modules; the agent role has cluster-admin access on the nonproduction cluster and must be used only for trusted deployment jobs.
+The Jenkins pipeline is defined in [`Jenkinsfile`](./Jenkinsfile). The controller and agent EC2 instances are not provisioned by these Terraform modules. Jenkins has ECR push access only and does not have Kubernetes deployment permissions.
 
-When configured, the delivery path is GitHub `main` to the Jenkins controller and private build agent; the agent builds and tests the app, pushes images to ECR, and deploys with Helm through the EKS API on port `443`. The agent initiates outbound connections and has no inbound security-group rules.
+The target delivery path is GitHub `main` to Jenkins; Jenkins tests the app, pushes versioned images to private ECR, and commits the image tag to the GitOps values file. Argo CD watches that Git state and deploys the Helm chart to EKS. The agent initiates outbound connections and has no inbound security-group rules.
 
 See the [detailed architecture diagrams](./.github/modernize/assessment/engines/facts/architecture-diagram.md) for the application layers and service relationships.
 

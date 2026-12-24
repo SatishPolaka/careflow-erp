@@ -23,11 +23,6 @@ variable "cluster_admin_cidrs" {
   type        = list(string)
 }
 
-variable "jenkins_agent_security_group_id" {
-  description = "Security group attached to the dedicated Jenkins agent in this VPC."
-  type        = string
-}
-
 variable "node_instance_types" {
   description = "EC2 instance types for the managed node group."
   type        = list(string)

@@ -18,7 +18,7 @@ terraform/
     └── nonprod/     # Dev environment root; stores its state remotely in S3
 ```
 
-The modules contain reusable AWS resources. Each environment root supplies its own values and calls the required modules. The nonproduction root includes an IRSA role for External Secrets Operator, application-secret metadata, and a dedicated Jenkins EC2 agent role/profile. The Jenkins role can publish to CareFlow ECR repositories and deploy to the nonproduction EKS cluster. Terraform provisions the role and network access, not the Jenkins EC2 instance. The `prod`, ALB ingress, and Route 53/ACM modules are deferred until their account, DNS, and availability requirements are defined. Kubernetes workloads are managed separately; see the [EKS deployment guide](../kubernetes/README.md).
+The modules contain reusable AWS resources. Each environment root supplies its own values and calls the required modules. The nonproduction root includes an IRSA role for External Secrets Operator, application-secret metadata, and a dedicated Jenkins EC2 agent role/profile. The Jenkins role can publish to CareFlow ECR repositories only; Argo CD is responsible for EKS deployment. Terraform provisions the agent role, profile, and network access, not the Jenkins EC2 instance. The `prod`, ALB ingress, and Route 53/ACM modules are deferred until their account, DNS, and availability requirements are defined. Kubernetes workloads are managed separately; see the [EKS deployment guide](../kubernetes/README.md).
 
 ## Prerequisites
 
@@ -93,7 +93,7 @@ This deletes the RDS data without a final snapshot and deletes its automated bac
 - Private, single-AZ PostgreSQL RDS; AWS manages its master password in Secrets Manager.
 - Eleven immutable ECR repositories with push-time scanning and a 15-image retention policy.
 - An EKS OIDC provider, an IRSA role scoped to the RDS and application secrets, and application-secret metadata.
-- A Jenkins agent instance profile with scoped ECR push access, a dedicated security group, and nonprod EKS access. Its Kubernetes access is cluster-admin on this one nonproduction cluster; keep the agent and its Jenkins job restricted to trusted `main` builds.
+- A Jenkins agent instance profile with ECR push access scoped to CareFlow repositories and a dedicated outbound-only security group. The agent has no EKS access; Argo CD owns deployment permissions.
 
 This is a cost-conscious development baseline, not a highly available production design. EKS control plane, nodes, RDS, NAT, and S3 state storage can incur charges while provisioned. Destroying the nonprod root also removes its ECR repositories and images.
 

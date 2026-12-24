@@ -1,0 +1,24 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: careflow-dev
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/SatishPolaka/careflow-erp.git
+    targetRevision: main
+    path: kubernetes/helm/careflow
+    helm:
+      releaseName: careflow
+      valueFiles:
+        - values-gitops.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: careflow-dev
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

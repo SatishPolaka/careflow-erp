@@ -2,6 +2,8 @@
 
 This deployment targets the `careflow-dev` EKS cluster. Services are `ClusterIP` only; no public load balancer or domain is created. For an initial check, access the frontend through `kubectl port-forward`.
 
+For the automated CI/CD flow, use the [Jenkins and Argo CD guide](../devops/jenkins/README.md). The manual image-push and Helm commands below are for initial setup or a deliberate manual deployment; when Argo CD is managing the release, change the GitOps values and let Argo CD sync rather than running Helm against the same release.
+
 The chart preserves the startup dependencies used by Docker Compose: database-owning services start first, downstream services wait on their health endpoints, and the gateway waits for all backend services. The RDS instance must be `available` before deploying.
 
 ## Prerequisites

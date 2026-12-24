@@ -8,16 +8,6 @@ variable "environment" {
   type        = string
 }
 
-variable "cluster_name" {
-  description = "EKS cluster name to grant the deployment role access to."
-  type        = string
-}
-
-variable "cluster_arn" {
-  description = "EKS cluster ARN to allow the agent to describe."
-  type        = string
-}
-
 variable "ecr_repository_arns" {
   description = "ECR repositories where Jenkins may publish application images."
   type        = list(string)
