@@ -55,7 +55,7 @@ Response `200 OK`:
   "success": true,
   "message": "Login successful",
   "data": {
-    "accessToken": "eyJhbGciOiJIUzI1NiJ9...",
+    "accessToken": "YOUR_ACCESS_TOKEN",
     "tokenType": "Bearer",
     "expiresInSeconds": 28800,
     "user": {

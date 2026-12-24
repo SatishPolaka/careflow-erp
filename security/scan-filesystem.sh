@@ -4,7 +4,7 @@ set -eu
 docker run --rm \
     --volume "$WORKSPACE:/repo:ro" \
     zricethezav/gitleaks:v8.30.1 \
-    git --redact /repo
+    git --redact --gitleaks-ignore-path /repo/.gitleaksignore /repo
 
 docker run --rm \
     --volume "$WORKSPACE:/repo:ro" \
