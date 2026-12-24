@@ -43,7 +43,9 @@ In AWS Secrets Manager, open that secret and set its value to a JSON object with
 {
   "jwtSecret": "<random value of at least 32 characters>",
   "serviceToken": "<random service token>",
-  "adminPassword": "<strong initial admin password>"
+  "adminPassword": "<strong initial admin password>",
+  "grafanaAdminUser": "<Grafana administrator username>",
+  "grafanaAdminPassword": "<strong Grafana administrator password>"
 }
 ```
 
@@ -112,6 +114,7 @@ kubectl get pods -n careflow-dev
 ```
 
 The chart creates internal services, External Secrets resources, and single-replica deployments. It does not expose a public endpoint.
+It also creates the `monitoring` namespace and synchronizes the Grafana administrator credentials there from Secrets Manager. The Prometheus ServiceMonitor remains disabled until the Prometheus Operator is installed.
 
 ## 5. Open the frontend locally
 

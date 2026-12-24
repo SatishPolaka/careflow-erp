@@ -114,6 +114,15 @@ pipeline {
             }
         }
 
+        stage('Security scans') {
+            when {
+                expression { env.SKIP_CI != 'true' }
+            }
+            steps {
+                sh 'sh security/scan-filesystem.sh'
+            }
+        }
+
         stage('Build container images') {
             when {
                 expression { env.SKIP_CI != 'true' }
@@ -122,6 +131,15 @@ pipeline {
                 script {
                     sh 'docker compose --env-file .env.example build'
                 }
+            }
+        }
+
+        stage('Scan container images') {
+            when {
+                expression { env.SKIP_CI != 'true' }
+            }
+            steps {
+                sh 'sh security/scan-images.sh'
             }
         }
 
@@ -188,6 +206,10 @@ pipeline {
                             : "${CAREFLOW_DATABASE_HOST:?Set CAREFLOW_DATABASE_HOST in Jenkins}"
                             : "${CAREFLOW_DATABASE_SECRET_ARN:?Set CAREFLOW_DATABASE_SECRET_ARN in Jenkins}"
                             : "${CAREFLOW_APPLICATION_SECRET_ARN:?Set CAREFLOW_APPLICATION_SECRET_ARN in Jenkins}"
+                            case "${CAREFLOW_PROMETHEUS_ENABLED:-false}" in
+                                true|false) ;;
+                                *) echo "CAREFLOW_PROMETHEUS_ENABLED must be true or false" >&2; exit 1 ;;
+                            esac
 
                             cat > kubernetes/helm/careflow/values-gitops.yaml <<EOF
 image:
@@ -201,6 +223,9 @@ database:
   credentialsSecretArn: "$CAREFLOW_DATABASE_SECRET_ARN"
 applicationSecretArn: "$CAREFLOW_APPLICATION_SECRET_ARN"
 awsRegion: "$AWS_REGION"
+monitoring:
+  serviceMonitor:
+    enabled: ${CAREFLOW_PROMETHEUS_ENABLED:-false}
 EOF
 
                             git config user.name "CareFlow GitOps Bot"
@@ -230,6 +255,9 @@ EOF
                 }
             }
             dir('.docker-config') {
+                deleteDir()
+            }
+            dir('.trivy-cache') {
                 deleteDir()
             }
         }

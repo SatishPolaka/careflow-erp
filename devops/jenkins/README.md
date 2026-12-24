@@ -2,24 +2,54 @@
 
 The root `Jenkinsfile` builds and tests the application, publishes immutable commit/build-tagged images to private CareFlow ECR repositories, and commits the desired image tag to the GitOps values file. Argo CD watches that file and deploys the Helm release to EKS. Jenkins does not have EKS access.
 
-## Provision the Jenkins agent identity and network access
+## Provision the Jenkins controller and agent
 
-From `terraform/environments/nonprod`, review and apply the Terraform changes:
+From `terraform/environments/nonprod`, review the complete environment plan:
 
 ```powershell
 terraform plan
+```
+
+The plan includes the rest of the nonproduction environment, not only Jenkins. Review the EKS, RDS, NAT Gateway, and EC2 costs before applying. When approved, apply the plan:
+
+```powershell
 terraform apply
+```
+
+Terraform creates two Amazon Linux 2023 EC2 instances in the private subnet: a Jenkins controller and a separate Docker build agent. Both use encrypted root volumes and require IMDSv2. Neither receives a public IP. The controller accepts TCP 8080 only from the agent security group; administer both instances through AWS Systems Manager Session Manager. The controller role has SSM permissions only. The agent role has ECR push permissions scoped to the CareFlow repositories plus SSM access.
+
+Retrieve the instance details:
+
+```powershell
+terraform output -raw jenkins_controller_instance_id
+terraform output -raw jenkins_controller_private_ip
+terraform output -raw jenkins_agent_instance_id
+terraform output -raw jenkins_agent_private_ip
 terraform output -raw jenkins_agent_role_arn
 terraform output -raw jenkins_agent_instance_profile_name
 terraform output -raw jenkins_agent_security_group_id
 terraform output -json jenkins_agent_private_subnet_ids
 ```
 
-The Terraform execution identity needs permission to create the agent role and instance profile. Review the plan before applying.
+The controller user data installs Jenkins LTS with Java 21. To reach the Jenkins setup UI without opening inbound network access, start an SSM port-forward session:
 
-Create a dedicated Linux Jenkins EC2 agent in one of the returned private subnets. Attach the returned instance profile and security group. The security group has no inbound rules; configure the agent to connect outbound to its Jenkins controller without opening SSH or agent ports to the internet. Its egress uses the VPC NAT gateway.
+```powershell
+$controllerId = terraform output -raw jenkins_controller_instance_id
+$parameters = @{ portNumber = @("8080"); localPortNumber = @("8080") } | ConvertTo-Json -Compress
+aws ssm start-session --target $controllerId `
+  --document-name AWS-StartPortForwardingSession `
+  --parameters $parameters
+```
 
-The instance profile grants ECR push access only to the CareFlow repositories. It has no EKS permissions; Argo CD is responsible for deploying workloads.
+Open <http://localhost:8080> while the session is running. Retrieve the initial setup password in a separate SSM session to the controller:
+
+```powershell
+$controllerId = terraform output -raw jenkins_controller_instance_id
+aws ssm start-session --target $controllerId
+sudo cat /var/lib/jenkins/secrets/initialAdminPassword
+```
+
+The agent user data installs Docker Engine, Git, and curl; add the remaining tools listed below through SSM before configuring it as a Jenkins inbound WebSocket node. Use the `careflow-linux-docker` label and one executor. Keep the node secret in Jenkins/instance-local protected configuration, never Terraform, Git, or user data. The agent connects outbound to the controller on port 8080; no inbound SSH or agent port is opened.
 
 Install External Secrets Operator and populate the application secret in Secrets Manager as described in the [EKS deployment guide](../../kubernetes/README.md). Argo CD deploys the app release; it does not install the operator or create secret values.
 
@@ -54,7 +84,7 @@ The Jenkinsfile uses the commit SHA plus Jenkins build number as the image tag, 
 
 ## Configure Argo CD
 
-Install Argo CD into the EKS cluster after Terraform has created the cluster. Install External Secrets Operator and populate the AWS secrets before syncing the CareFlow app. Run the initial Jenkins build first; it creates `kubernetes/helm/careflow/values-gitops.yaml` with the current ECR tag and non-secret Terraform output values.
+Install Argo CD into the EKS cluster after Terraform has created the cluster. Install External Secrets Operator and populate the AWS secrets before syncing the CareFlow app. Include the Grafana username and password keys documented in the [EKS deployment guide](../../kubernetes/README.md). Run the initial Jenkins build first; it creates `kubernetes/helm/careflow/values-gitops.yaml` with the current ECR tag and non-secret Terraform output values.
 
 If the GitHub repository is private, configure Argo CD with read-only repository credentials. Do not reuse the Jenkins write token; Argo CD only needs to read the chart and GitOps values.
 
@@ -71,8 +101,27 @@ kubectl get applications -n argocd
 
 The Argo CD application tracks `main`, renders the Helm chart from `kubernetes/helm/careflow`, and automatically syncs changes to the `careflow-dev` namespace. It prunes removed resources and self-heals manual drift. The chart includes a cluster-scoped `ClusterSecretStore`, so review and restrict Argo CD's cluster permissions according to your security requirements.
 
+After the CareFlow app is healthy and its Grafana ExternalSecret is Ready, install the monitoring application:
+
+```powershell
+kubectl wait --for=condition=Ready externalsecret/careflow-grafana-admin `
+  --namespace monitoring --timeout=5m
+kubectl apply -f monitoring/argocd/application.yaml
+kubectl get applications -n argocd
+```
+
+The pinned `kube-prometheus-stack` deployment keeps Grafana and Prometheus internal, uses seven-day Prometheus retention, and does not create persistent storage. Access Grafana only through `kubectl port-forward -n monitoring svc/monitoring-grafana 3000:80`. After the stack is healthy, apply the dashboard and Prometheus-rule Argo CD applications:
+
+```powershell
+kubectl apply -f monitoring/argocd/grafana-dashboards.yaml
+kubectl apply -f monitoring/argocd/prometheus-rules.yaml
+kubectl get applications -n argocd
+```
+
+Once the monitoring application has installed the Prometheus Operator CRDs, set the Jenkins environment variable `CAREFLOW_PROMETHEUS_ENABLED=true` and run the next trusted `main` build. This enables the CareFlow ServiceMonitor only after its CRD is available. The default is `false`.
+
 ## Pipeline behavior and cleanup
 
-The pipeline validates Compose configuration, runs backend tests and frontend lint/build, builds all application images, starts the Compose stack for health and login smoke checks, pushes the 11 app images to private ECR, and commits the new immutable image tag and deployment values to GitHub. Argo CD observes the commit and applies the Helm release to EKS. The Compose project, temporary database volume, and Docker credentials are cleaned up after each run.
+The pipeline validates Compose configuration, runs backend tests and frontend lint/build, runs the source and container security scans defined in `security/`, builds and scans all application images, starts the Compose stack for health and login smoke checks, pushes the 11 app images to private ECR, and commits the new immutable image tag and deployment values to GitHub. Gitleaks and Trivy versions are pinned in those scripts; high or critical findings fail the pipeline. Argo CD observes the commit and applies the Helm release to EKS. The Compose project, temporary database volume, Docker credentials, and Trivy cache are cleaned up after each run. CloudWatch log ingestion and monitoring workloads add AWS and EKS resource costs.
 
 The EC2 agent and VPC NAT gateway incur AWS charges while running. The CI role is limited to pushing to this account's CareFlow ECR repositories; review the access policy before applying Terraform.

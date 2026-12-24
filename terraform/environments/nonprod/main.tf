@@ -83,6 +83,24 @@ module "jenkins_agent" {
   tags                = local.common_tags
 }
 
+module "jenkins_ec2" {
+  source = "../../modules/jenkins_ec2"
+
+  project_name                    = var.project_name
+  environment                     = var.environment
+  vpc_id                          = module.vpc.vpc_id
+  private_subnet_ids              = module.vpc.private_subnet_ids
+  jenkins_agent_security_group_id = module.vpc.jenkins_agent_security_group_id
+  jenkins_agent_instance_profile  = module.jenkins_agent.instance_profile_name
+  controller_instance_type        = var.jenkins_controller_instance_type
+  agent_instance_type             = var.jenkins_agent_instance_type
+  controller_root_volume_size     = var.jenkins_controller_root_volume_size
+  agent_root_volume_size          = var.jenkins_agent_root_volume_size
+  tags                            = local.common_tags
+
+  depends_on = [module.jenkins_agent]
+}
+
 module "secrets" {
   source = "../../modules/secrets"
 

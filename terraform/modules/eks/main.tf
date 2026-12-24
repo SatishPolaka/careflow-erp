@@ -2,6 +2,18 @@ locals {
   cluster_name = "${var.project_name}-${var.environment}-eks"
 }
 
+data "aws_eks_addon_version" "pod_identity_agent" {
+  addon_name         = "eks-pod-identity-agent"
+  kubernetes_version = var.kubernetes_version
+  most_recent        = true
+}
+
+data "aws_eks_addon_version" "cloudwatch_observability" {
+  addon_name         = "amazon-cloudwatch-observability"
+  kubernetes_version = var.kubernetes_version
+  most_recent        = true
+}
+
 data "aws_iam_policy_document" "cluster_assume_role" {
   statement {
     actions = ["sts:AssumeRole"]
@@ -60,6 +72,71 @@ resource "aws_eks_cluster" "this" {
   depends_on = [
     aws_iam_role_policy_attachment.cluster,
     aws_cloudwatch_log_group.cluster
+  ]
+
+  tags = var.tags
+}
+
+resource "aws_eks_addon" "pod_identity_agent" {
+  cluster_name  = aws_eks_cluster.this.name
+  addon_name    = "eks-pod-identity-agent"
+  addon_version = data.aws_eks_addon_version.pod_identity_agent.version
+
+  tags = var.tags
+}
+
+data "aws_iam_policy_document" "cloudwatch_agent_assume_role" {
+  statement {
+    actions = ["sts:AssumeRole", "sts:TagSession"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["pods.eks.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_iam_role" "cloudwatch_agent" {
+  name               = "${local.cluster_name}-cloudwatch-agent"
+  assume_role_policy = data.aws_iam_policy_document.cloudwatch_agent_assume_role.json
+
+  tags = var.tags
+}
+
+resource "aws_iam_role_policy_attachment" "cloudwatch_agent" {
+  role       = aws_iam_role.cloudwatch_agent.name
+  policy_arn = "arn:aws:iam::aws:policy/CloudWatchAgentServerPolicy"
+}
+
+resource "aws_eks_pod_identity_association" "cloudwatch_agent" {
+  cluster_name    = aws_eks_cluster.this.name
+  namespace       = "amazon-cloudwatch"
+  service_account = "cloudwatch-agent"
+  role_arn        = aws_iam_role.cloudwatch_agent.arn
+
+  depends_on = [
+    aws_eks_addon.pod_identity_agent,
+    aws_iam_role_policy_attachment.cloudwatch_agent
+  ]
+}
+
+resource "aws_cloudwatch_log_group" "container_insights" {
+  for_each = toset(["application", "dataplane", "host", "performance"])
+
+  name              = "/aws/containerinsights/${local.cluster_name}/${each.value}"
+  retention_in_days = 7
+
+  tags = var.tags
+}
+
+resource "aws_eks_addon" "cloudwatch_observability" {
+  cluster_name  = aws_eks_cluster.this.name
+  addon_name    = "amazon-cloudwatch-observability"
+  addon_version = data.aws_eks_addon_version.cloudwatch_observability.version
+
+  depends_on = [
+    aws_eks_pod_identity_association.cloudwatch_agent,
+    aws_cloudwatch_log_group.container_insights
   ]
 
   tags = var.tags

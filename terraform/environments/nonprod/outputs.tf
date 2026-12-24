@@ -74,6 +74,26 @@ output "jenkins_agent_security_group_id" {
 }
 
 output "jenkins_agent_private_subnet_ids" {
-  description = "Private subnet IDs where the Jenkins agent can reach the private EKS API."
+  description = "Private subnet IDs used for the Jenkins controller and agent."
   value       = module.vpc.private_subnet_ids
+}
+
+output "jenkins_controller_instance_id" {
+  description = "EC2 instance ID for the private Jenkins controller."
+  value       = module.jenkins_ec2.controller_instance_id
+}
+
+output "jenkins_controller_private_ip" {
+  description = "Private IP address for the Jenkins controller."
+  value       = module.jenkins_ec2.controller_private_ip
+}
+
+output "jenkins_agent_instance_id" {
+  description = "EC2 instance ID for the private Jenkins build agent."
+  value       = module.jenkins_ec2.agent_instance_id
+}
+
+output "jenkins_agent_private_ip" {
+  description = "Private IP address for the Jenkins build agent."
+  value       = module.jenkins_ec2.agent_private_ip
 }

@@ -134,6 +134,40 @@ variable "database_skip_final_snapshot" {
   default     = true
 }
 
+variable "jenkins_controller_instance_type" {
+  description = "EC2 instance type for the private Jenkins controller."
+  type        = string
+  default     = "t3.medium"
+}
+
+variable "jenkins_agent_instance_type" {
+  description = "EC2 instance type for the private Docker build agent."
+  type        = string
+  default     = "t3.xlarge"
+}
+
+variable "jenkins_controller_root_volume_size" {
+  description = "Encrypted Jenkins controller root volume size in GiB."
+  type        = number
+  default     = 40
+
+  validation {
+    condition     = var.jenkins_controller_root_volume_size >= 20
+    error_message = "The Jenkins controller root volume must be at least 20 GiB."
+  }
+}
+
+variable "jenkins_agent_root_volume_size" {
+  description = "Encrypted Jenkins build agent root volume size in GiB."
+  type        = number
+  default     = 100
+
+  validation {
+    condition     = var.jenkins_agent_root_volume_size >= 40
+    error_message = "The Jenkins build agent root volume must be at least 40 GiB."
+  }
+}
+
 variable "tags" {
   description = "Additional tags applied to nonproduction resources."
   type        = map(string)

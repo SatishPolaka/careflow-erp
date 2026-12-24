@@ -15,6 +15,12 @@ database:
 
 applicationSecretArn: ""
 
+monitoring:
+  serviceMonitor:
+    enabled: false
+  grafanaCredentials:
+    enabled: true
+
 resources:
   backend:
     requests:

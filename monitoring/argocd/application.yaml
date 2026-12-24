@@ -1,0 +1,54 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: careflow-monitoring
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://prometheus-community.github.io/helm-charts
+    chart: kube-prometheus-stack
+    targetRevision: 96.9.5
+    helm:
+      releaseName: monitoring
+      valuesObject:
+        alertmanager:
+          enabled: false
+        grafana:
+          admin:
+            existingSecret: careflow-grafana-admin
+            userKey: grafanaAdminUser
+            passwordKey: grafanaAdminPassword
+          persistence:
+            enabled: false
+          sidecar:
+            dashboards:
+              searchNamespace: monitoring
+          service:
+            type: ClusterIP
+        kubeApiServer:
+          enabled: false
+        kubeControllerManager:
+          enabled: false
+        kubeEtcd:
+          enabled: false
+        kubeProxy:
+          enabled: false
+        kubeScheduler:
+          enabled: false
+        prometheus:
+          prometheusSpec:
+            retention: 7d
+            serviceMonitorSelector:
+              matchLabels:
+                release: monitoring
+            serviceMonitorNamespaceSelector: {}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

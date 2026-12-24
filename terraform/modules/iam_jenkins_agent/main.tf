@@ -27,6 +27,11 @@ resource "aws_iam_instance_profile" "this" {
   tags = var.tags
 }
 
+resource "aws_iam_role_policy_attachment" "ssm" {
+  role       = aws_iam_role.this.name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+}
+
 data "aws_iam_policy_document" "ci_permissions" {
   statement {
     sid       = "AuthenticateToECR"

@@ -7,6 +7,9 @@ metadata:
   labels:
     app.kubernetes.io/name: {{ $name }}
     app.kubernetes.io/part-of: careflow
+    {{- if ne ($service.tier | default "backend") "frontend" }}
+    app.kubernetes.io/metrics: "true"
+    {{- end }}
 spec:
   type: ClusterIP
   selector:
