@@ -40,7 +40,8 @@ The browser UI is served by Nginx in the frontend container. Nginx serves the Re
 
 ### AWS nonproduction traffic
 
-<!-- mermaid-checked: no \n, no em-dash/en-dash, no {} in labels, subgraphs are id["label"], arrows are -->|"label"|, all subgraphs closed by end, ids unique -->
+<!-- mermaid-checked: no \n, no em-dash/en-dash, no {} in labels, subgraphs are id["label"], arrows are -->
+
 ```mermaid
 flowchart LR
     Browser["Browser"]
